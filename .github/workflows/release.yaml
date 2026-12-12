@@ -1,0 +1,37 @@
+name: Release
+
+# A job that tags the next version and publishes its GitHub release, for a project with no files
+# to attach. A project that attaches files runs the release action as a step after its build
+# instead. See release/README.md.
+on:
+  workflow_call:
+    outputs:
+      version:
+        description: The version released, such as 1.4.0. Empty when no release was due.
+        value: ${{ jobs.release.outputs.version }}
+
+permissions: {}
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ github.repository }}
+      cancel-in-progress: false
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # $/ runs the action from this repository, at the commit the caller pinned.
+      - name: Release
+        id: release
+        uses: $/release

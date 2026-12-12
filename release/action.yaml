@@ -1,0 +1,41 @@
+name: Release
+description: Tag the next version and publish its GitHub release, with semantic-release and conventional commits.
+
+inputs:
+  dry-run:
+    description: Work out the next version without tagging or publishing anything.
+    required: false
+    default: 'false'
+  assets:
+    description: Files to attach to the release, as a YAML list. Each item has a path and an optional label.
+    required: false
+    default: ''
+  github-token:
+    description: The token that pushes the tag and publishes the release. It needs the contents write permission.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  version:
+    description: The version released, or on a dry run the version that would be, such as 1.4.0. Empty when no release is due.
+    value: ${{ steps.release.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install semantic-release
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        if [ ! -d node_modules ]; then
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        fi
+
+    - name: Run semantic-release
+      id: release
+      shell: bash
+      env:
+        DRY_RUN: ${{ inputs.dry-run }}
+        ASSETS: ${{ inputs.assets }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: node "$GITHUB_ACTION_PATH/run.mjs"

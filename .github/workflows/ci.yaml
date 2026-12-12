@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions: {}
+
+env:
+  ACTIONLINT_VERSION: '1.7.12'
+  ZIZMOR_VERSION: '1.33.1'
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # actionlint doesn't know GitHub's $/ syntax for an action in the workflow's own
+      # repository yet, so it skips that one error.
+      - name: actionlint
+        run: |
+          go install "github.com/rhysd/actionlint/cmd/actionlint@v${ACTIONLINT_VERSION}"
+          "$(go env GOPATH)/bin/actionlint" -ignore 'specifying action "\$/release" in invalid format'
+
+      - name: zizmor
+        run: pipx run --spec "zizmor==${ZIZMOR_VERSION}" zizmor --format github .
+
+  dry-run:
+    name: Dry run (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    permissions:
+      # semantic-release checks that it can push, even on a dry run.
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Dry run
+        id: release
+        uses: ./release
+        with:
+          dry-run: true
+
+      - name: Show the next version
+        shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          echo "Next version: ${VERSION:-none}"
+
+      - name: Assets with an unknown key
+        id: unknown-key
+        continue-on-error: true
+        uses: ./release
+        with:
+          dry-run: true
+          assets: |
+            - file: dist/app.zip
+
+      - name: Check that the unknown key failed
+        if: steps.unknown-key.outcome != 'failure'
+        shell: bash
+        run: |
+          echo "::error::The release action accepted an assets item with an unknown key."
+          exit 1

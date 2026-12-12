@@ -54,7 +54,7 @@ jobs:
 
       - name: Dry run
         id: release
-        uses: ./release
+        uses: $/release
         with:
           dry-run: true
 
@@ -68,7 +68,7 @@ jobs:
       - name: Assets with an unknown key
         id: unknown-key
         continue-on-error: true
-        uses: ./release
+        uses: $/release
         with:
           dry-run: true
           assets: |

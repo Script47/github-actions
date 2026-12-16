@@ -24,12 +24,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # actionlint doesn't know GitHub's $/ syntax for an action in the workflow's own
-      # repository yet, so it skips that one error.
+      # actionlint doesn't know GitHub's $/ syntax for this repository's own actions and
+      # workflows yet, so it skips the errors that quote a $/ path.
       - name: actionlint
         run: |
           go install "github.com/rhysd/actionlint/cmd/actionlint@v${ACTIONLINT_VERSION}"
-          "$(go env GOPATH)/bin/actionlint" -ignore 'specifying action "\$/release" in invalid format'
+          "$(go env GOPATH)/bin/actionlint" -ignore '"\$/'
 
       - name: zizmor
         run: pipx run --spec "zizmor==${ZIZMOR_VERSION}" zizmor --format github .
@@ -89,4 +89,4 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     permissions:
       contents: write
-    uses: ./.github/workflows/release.yaml
+    uses: $/.github/workflows/release.yaml

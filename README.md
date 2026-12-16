@@ -38,6 +38,6 @@ A project pins a released version:
 - uses: script47/github-actions/release@v1.0.0
 ```
 
-A project changes only when it moves to a new version. Until `v1.0.0` is released, pin `@master`.
+A project changes only when it moves to a new version.
 
 Commits to this repository are [conventional commits](https://www.conventionalcommits.org/), and the release action works out each version from them, as [release/README.md](release/README.md#versions-from-commits) describes.

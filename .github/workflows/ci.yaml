@@ -80,3 +80,13 @@ jobs:
         run: |
           echo "::error::The release action accepted an assets item with an unknown key."
           exit 1
+
+  # On a push to master, once the checks pass, this repository releases itself through its own
+  # reusable workflow.
+  release:
+    name: Release
+    needs: [lint, dry-run]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yaml
